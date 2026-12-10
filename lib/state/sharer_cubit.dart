@@ -1,0 +1,49 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../models/expense_split.dart';
+
+class SharerCubit extends Cubit<Map<String, String>> {
+  SharerCubit() : super(const <String, String>{});
+
+  static const _amountMessage = 'Enter a positive whole amount in UZS.';
+  static final _digitsOnly = RegExp(r'^[0-9]+$');
+
+  void toggle(String id, String name) {
+    final selected = Map<String, String>.of(state);
+
+    if (selected.containsKey(id)) {
+      selected.remove(id);
+    } else {
+      selected[id] = name;
+    }
+
+    emit(Map<String, String>.unmodifiable(selected));
+  }
+
+  String? amountError(String? input) {
+    return _parseAmount(input) == null ? _amountMessage : null;
+  }
+
+  List<Share> preview(String input) {
+    final amount = _parseAmount(input);
+    if (amount == null) {
+      throw ArgumentError(_amountMessage);
+    }
+
+    return splitUzs(amount, state);
+  }
+
+  int? _parseAmount(String? input) {
+    final text = input?.trim() ?? '';
+    if (!_digitsOnly.hasMatch(text)) {
+      return null;
+    }
+
+    final amount = int.tryParse(text);
+    if (amount == null || amount <= 0) {
+      return null;
+    }
+
+    return amount;
+  }
+}
