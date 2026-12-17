@@ -70,4 +70,41 @@ void main() {
     expect(find.text('Enter a positive whole amount in UZS.'), findsOneWidget);
     expect(find.text('Split a purchase'), findsOneWidget);
   });
+
+  testWidgets(
+    'clearing the amount keeps the roommates and blocks a blank preview',
+    (tester) async {
+      await tester.pumpWidget(formApp());
+      final field = find.byType(TextFormField);
+      final clear = find.byTooltip('Clear amount');
+      expect(clear, findsNothing);
+      await tester.tap(find.text('Ali'));
+      await tester.enterText(field, '101');
+      await tester.pumpAndSettle();
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+
+      expect(clear, findsNothing);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        isEmpty,
+      );
+      expect(
+        tester.widget<FilterChip>(find.byKey(const ValueKey('a'))).selected,
+        isTrue,
+      );
+      await tester.tap(find.text('Preview split'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Enter a positive whole amount in UZS.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(field, '7500');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview split'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ali 7500'), findsOneWidget);
+    },
+  );
 }

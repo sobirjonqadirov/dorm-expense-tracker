@@ -16,11 +16,22 @@ class UzsAmountField extends StatelessWidget {
       textInputAction: TextInputAction.done,
       validator: context.read<SharerCubit>().amountError,
       autovalidateMode: AutovalidateMode.onUserInteraction,
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         labelText: 'Amount in UZS',
         hintText: '120000',
         suffixText: 'UZS',
-        border: OutlineInputBorder(),
+        border: const OutlineInputBorder(),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, child) {
+            if (value.text.isEmpty) return const SizedBox.shrink();
+            return IconButton(
+              tooltip: 'Clear amount',
+              icon: const Icon(Icons.clear),
+              onPressed: controller.clear,
+            );
+          },
+        ),
         errorMaxLines: 2,
       ),
     );
