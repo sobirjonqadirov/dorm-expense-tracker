@@ -1,0 +1,42 @@
+import 'package:dorm_expense_tracker/models/expense_split.dart';
+import 'package:dorm_expense_tracker/state/sharer_cubit.dart';
+import 'package:dorm_expense_tracker/ui/split_entry_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget formApp() {
+  return MaterialApp(
+    home: BlocProvider(
+      create: (_) => SharerCubit(),
+      child: const SplitEntryScreen(members: {'a': 'Ali', 'b': 'Bek'}),
+    ),
+    routes: {
+      '/split-preview': (context) {
+        final shares =
+            ModalRoute.of(context)!.settings.arguments! as List<Share>;
+        return Scaffold(
+          appBar: AppBar(title: const Text('Preview')),
+          body: Text(shares.map((s) => '${s.name} ${s.amountUzs}').join(', ')),
+        );
+      },
+    },
+  );
+}
+
+void main() {
+  testWidgets('requires a selection and a valid whole amount', (tester) async {
+    await tester.pumpWidget(formApp());
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('Ali'));
+    await tester.enterText(find.byType(TextFormField), '12.5');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview split'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a positive whole amount in UZS.'), findsOneWidget);
+    expect(find.text('Split a purchase'), findsOneWidget);
+  });
+}
