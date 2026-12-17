@@ -50,4 +50,39 @@ void main() {
   test('rejects a preview when no roommates are selected', () {
     expect(() => cubit.preview('101'), throwsArgumentError);
   });
+
+  test('checks, bulk-selects, and clears roommates', () {
+    expect(cubit.isSelected('a'), isFalse);
+
+    cubit.selectAll({'a': 'Ali', 'b': 'Bek'});
+    expect(cubit.isSelected('a'), isTrue);
+    expect(cubit.isSelected('b'), isTrue);
+    expect(cubit.state, {'a': 'Ali', 'b': 'Bek'});
+
+    cubit.selectAll({});
+    expect(cubit.state, {'a': 'Ali', 'b': 'Bek'});
+
+    cubit.clear();
+    expect(cubit.state, isEmpty);
+    expect(cubit.isSelected('a'), isFalse);
+
+    cubit.clear();
+    expect(cubit.state, isEmpty);
+  });
+
+  test('reports selection errors and builds safe previews with tryPreview', () {
+    expect(cubit.selectionError(), 'Select at least one roommate.');
+    expect(cubit.tryPreview('101'), isNull);
+
+    cubit.toggle('b', 'Bek');
+    cubit.toggle('a', 'Ali');
+
+    expect(cubit.selectionError(), isNull);
+    expect(cubit.tryPreview(''), isNull);
+    expect(cubit.tryPreview('12.5'), isNull);
+    expect(cubit.tryPreview('101'), [
+      (memberId: 'a', name: 'Ali', amountUzs: 51),
+      (memberId: 'b', name: 'Bek', amountUzs: 50),
+    ]);
+  });
 }
