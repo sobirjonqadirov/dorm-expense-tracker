@@ -25,6 +25,37 @@ Widget formApp() {
 }
 
 void main() {
+  testWidgets(
+    'passes rounded shares, preserves the draft and recalculates after edits',
+    (tester) async {
+      await tester.pumpWidget(formApp());
+      await tester.enterText(find.byType(TextFormField), '101');
+      await tester.tap(find.text('Bek'));
+      await tester.tap(find.text('Ali'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview split'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ali 51, Bek 50'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('101'), findsOneWidget);
+      expect(
+        tester.widget<FilterChip>(find.byKey(const ValueKey('a'))).selected,
+        isTrue,
+      );
+      expect(
+        tester.widget<FilterChip>(find.byKey(const ValueKey('b'))).selected,
+        isTrue,
+      );
+      await tester.tap(find.text('Bek'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preview split'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ali 101'), findsOneWidget);
+    },
+  );
+
   testWidgets('requires a selection and a valid whole amount', (tester) async {
     await tester.pumpWidget(formApp());
     expect(
