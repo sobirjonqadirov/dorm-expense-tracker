@@ -1,0 +1,110 @@
+diff --git a/lib/models/README.md b/lib/models/README.md
+index 028ee75..5995b16 100644
+--- a/lib/models/README.md
++++ b/lib/models/README.md
+@@ -1,5 +1,7 @@
+ # Models
+ 
+-`expense_split.dart` defines `Share` and splits a purchase total into whole UZS.
+-It distributes leftover som in member-ID order, so changing the selection
+-order gives each roommate the same share.
+\ No newline at end of file
++- `expense_split.dart` defines Share and splits a whole-UZS amount using stable member-ID ordering.
++- `split_summary.dart` adds the existing shares, identifies who received an extra som and formats the receipt.
++
++The selection Cubit in `lib/state/` calls the split function. The preview in
++`lib/ui/` reads the supplied shares through SplitSummary.
+diff --git a/lib/models/split_summary.dart b/lib/models/split_summary.dart
+index fb65b9c..f7c42d7 100644
+--- a/lib/models/split_summary.dart
++++ b/lib/models/split_summary.dart
+@@ -17,6 +17,11 @@ class SplitSummary {
+     return 'The split starts at $base UZS each. One extra som goes to each of these roommates: ${names.join(', ')}.';
+   }
+ 
++  String get receipt => [
++    for (final share in shares) '${share.name}: ${share.amountUzs} UZS',
++    'Purchase total: $totalUzs UZS',
++  ].join('\n');
++
+   int get totalUzs =>
+       shares.fold<int>(0, (sum, share) => sum + share.amountUzs);
+ }
+diff --git a/lib/ui/README.md b/lib/ui/README.md
+new file mode 100644
+index 0000000..7cd6582
+--- /dev/null
++++ b/lib/ui/README.md
+@@ -0,0 +1,6 @@
++# Screens
++
++- `split_preview_screen.dart` lists each member's assigned share and the purchase total. The copy button puts the breakdown on the clipboard.
++
++The preview takes the ordered share records from the entry form. It uses
++`lib/models/split_summary.dart` for the total, rounding explanation and receipt.
+diff --git a/lib/ui/split_preview_screen.dart b/lib/ui/split_preview_screen.dart
+index d9d9a9b..f5aa19e 100644
+--- a/lib/ui/split_preview_screen.dart
++++ b/lib/ui/split_preview_screen.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ 
+ import '../models/expense_split.dart';
+ import '../models/split_summary.dart';
+@@ -8,11 +9,35 @@ class SplitPreviewScreen extends StatelessWidget {
+ 
+   final List<Share> shares;
+ 
++  Future<void> copySplit(BuildContext context, SplitSummary summary) async {
++    String message;
++    try {
++      await Clipboard.setData(ClipboardData(text: summary.receipt));
++      message = 'Split copied';
++    } on PlatformException {
++      message = 'Could not copy the split. Try again.';
++    }
++    if (context.mounted) {
++      ScaffoldMessenger.of(context)
++          .showSnackBar(SnackBar(content: Text(message)));
++    }
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final summary = SplitSummary(shares);
+     return Scaffold(
+-      appBar: AppBar(title: const Text('Split preview')),
++      appBar: AppBar(
++        title: const Text('Split preview'),
++        actions: [
++          if (shares.isNotEmpty)
++            IconButton(
++              tooltip: 'Copy split',
++              onPressed: () => copySplit(context, summary),
++              icon: const Icon(Icons.copy_outlined),
++            ),
++        ],
++      ),
+       body: shares.isEmpty
+           ? const Center(child: Text('Choose at least one roommate.'))
+           : ListView(
+diff --git a/test/split_summary_test.dart b/test/split_summary_test.dart
+index 08fd008..1f88199 100644
+--- a/test/split_summary_test.dart
++++ b/test/split_summary_test.dart
+@@ -3,6 +3,14 @@ import 'package:dorm_expense_tracker/models/split_summary.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ void main() {
++  test('the receipt contains the original rows and total in UZS', () {
++    final summary = SplitSummary(splitUzs(101, {'b': 'Bek', 'a': 'Ali'}));
++    expect(
++      summary.receipt,
++      'Ali: 51 UZS\nBek: 50 UZS\nPurchase total: 101 UZS',
++    );
++  });
++
+   const members = {'c': 'Camila', 'b': 'Bek', 'a': 'Ali'};
+ 
+   test('the note identifies both recipients of the leftover som', () {

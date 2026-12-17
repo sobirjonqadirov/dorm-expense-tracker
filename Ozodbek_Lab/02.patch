@@ -1,0 +1,79 @@
+diff --git a/lib/models/split_summary.dart b/lib/models/split_summary.dart
+new file mode 100644
+index 0000000..1f0baf1
+--- /dev/null
++++ b/lib/models/split_summary.dart
+@@ -0,0 +1,10 @@
++import 'expense_split.dart';
++
++class SplitSummary {
++  SplitSummary(List<Share> shares) : shares = List.unmodifiable(shares);
++
++  final List<Share> shares;
++
++  int get totalUzs =>
++      shares.fold<int>(0, (sum, share) => sum + share.amountUzs);
++}
+diff --git a/lib/ui/split_preview_screen.dart b/lib/ui/split_preview_screen.dart
+index cf85071..8984e5a 100644
+--- a/lib/ui/split_preview_screen.dart
++++ b/lib/ui/split_preview_screen.dart
+@@ -1,6 +1,7 @@
+ import 'package:flutter/material.dart';
+ 
+ import '../models/expense_split.dart';
++import '../models/split_summary.dart';
+ 
+ class SplitPreviewScreen extends StatelessWidget {
+   const SplitPreviewScreen({super.key, required this.shares});
+@@ -9,6 +10,7 @@ class SplitPreviewScreen extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
++    final summary = SplitSummary(shares);
+     return Scaffold(
+       appBar: AppBar(title: const Text('Split preview')),
+       body: shares.isEmpty
+@@ -16,6 +18,15 @@ class SplitPreviewScreen extends StatelessWidget {
+           : ListView(
+               padding: const EdgeInsets.symmetric(vertical: 12),
+               children: [
++                ListTile(
++                  title: const Text('Purchase total'),
++                  subtitle: Text('People sharing: ${shares.length}'),
++                  trailing: Text(
++                    '${summary.totalUzs} UZS',
++                    style: Theme.of(context).textTheme.titleMedium,
++                  ),
++                ),
++                const Divider(),
+                 for (final share in shares)
+                   ListTile(
+                     key: ValueKey(share.memberId),
+diff --git a/test/split_preview_screen_test.dart b/test/split_preview_screen_test.dart
+index feb557e..65a5d18 100644
+--- a/test/split_preview_screen_test.dart
++++ b/test/split_preview_screen_test.dart
+@@ -3,6 +3,22 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ 
+ void main() {
++  testWidgets('shows the purchase total and number of sharers', (tester) async {
++    await tester.pumpWidget(
++      const MaterialApp(
++        home: SplitPreviewScreen(
++          shares: [
++            (memberId: 'a', name: 'Ali', amountUzs: 51),
++            (memberId: 'b', name: 'Bek', amountUzs: 50),
++          ],
++        ),
++      ),
++    );
++    expect(find.text('People sharing: 2'), findsOneWidget);
++    expect(find.widgetWithText(ListTile, '101 UZS'), findsOneWidget);
++    expect(find.text('Purchase total'), findsOneWidget);
++  });
++
+   testWidgets('members with the same name keep separate amounts', (
+     tester,
+   ) async {

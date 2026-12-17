@@ -1,0 +1,84 @@
+diff --git a/lib/ui/split_preview_screen.dart b/lib/ui/split_preview_screen.dart
+new file mode 100644
+index 0000000..cf85071
+--- /dev/null
++++ b/lib/ui/split_preview_screen.dart
+@@ -0,0 +1,29 @@
++import 'package:flutter/material.dart';
++
++import '../models/expense_split.dart';
++
++class SplitPreviewScreen extends StatelessWidget {
++  const SplitPreviewScreen({super.key, required this.shares});
++
++  final List<Share> shares;
++
++  @override
++  Widget build(BuildContext context) {
++    return Scaffold(
++      appBar: AppBar(title: const Text('Split preview')),
++      body: shares.isEmpty
++          ? const Center(child: Text('Choose at least one roommate.'))
++          : ListView(
++              padding: const EdgeInsets.symmetric(vertical: 12),
++              children: [
++                for (final share in shares)
++                  ListTile(
++                    key: ValueKey(share.memberId),
++                    title: Text(share.name),
++                    trailing: Text('${share.amountUzs} UZS'),
++                  ),
++              ],
++            ),
++    );
++  }
++}
+diff --git a/test/split_preview_screen_test.dart b/test/split_preview_screen_test.dart
+new file mode 100644
+index 0000000..feb557e
+--- /dev/null
++++ b/test/split_preview_screen_test.dart
+@@ -0,0 +1,43 @@
++import 'package:dorm_expense_tracker/ui/split_preview_screen.dart';
++import 'package:flutter/material.dart';
++import 'package:flutter_test/flutter_test.dart';
++
++void main() {
++  testWidgets('members with the same name keep separate amounts', (
++    tester,
++  ) async {
++    await tester.pumpWidget(
++      const MaterialApp(
++        home: SplitPreviewScreen(
++          shares: [
++            (memberId: 'a', name: 'Ali', amountUzs: 51),
++            (memberId: 'b', name: 'Ali', amountUzs: 50),
++          ],
++        ),
++      ),
++    );
++    expect(find.text('Ali'), findsNWidgets(2));
++    expect(
++      find.descendant(
++        of: find.byKey(const ValueKey('a')),
++        matching: find.text('51 UZS'),
++      ),
++      findsOneWidget,
++    );
++    expect(
++      find.descendant(
++        of: find.byKey(const ValueKey('b')),
++        matching: find.text('50 UZS'),
++      ),
++      findsOneWidget,
++    );
++  });
++
++  testWidgets('an empty preview explains what to do', (tester) async {
++    await tester.pumpWidget(
++      const MaterialApp(home: SplitPreviewScreen(shares: [])),
++    );
++    expect(find.text('Choose at least one roommate.'), findsOneWidget);
++    expect(find.byType(ListTile), findsNothing);
++  });
++}
