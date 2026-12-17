@@ -8,6 +8,8 @@ class SharerCubit extends Cubit<Map<String, String>> {
   static const _amountMessage = 'Enter a positive whole amount in UZS.';
   static final _digitsOnly = RegExp(r'^[0-9]+$');
 
+  bool isSelected(String id) => state.containsKey(id);
+
   void toggle(String id, String name) {
     final selected = Map<String, String>.of(state);
 
@@ -18,6 +20,23 @@ class SharerCubit extends Cubit<Map<String, String>> {
     }
 
     emit(Map<String, String>.unmodifiable(selected));
+  }
+
+  void selectAll(Map<String, String> members) {
+    if (members.isEmpty) {
+      return;
+    }
+
+    final selected = Map<String, String>.of(state)..addAll(members);
+    emit(Map<String, String>.unmodifiable(selected));
+  }
+
+  void clear() {
+    if (state.isEmpty) {
+      return;
+    }
+
+    emit(const <String, String>{});
   }
 
   String? amountError(String? input) {
