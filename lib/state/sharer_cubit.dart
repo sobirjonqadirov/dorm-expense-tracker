@@ -6,6 +6,7 @@ class SharerCubit extends Cubit<Map<String, String>> {
   SharerCubit() : super(const <String, String>{});
 
   static const _amountMessage = 'Enter a positive whole amount in UZS.';
+  static const _selectionMessage = 'Select at least one roommate.';
   static final _digitsOnly = RegExp(r'^[0-9]+$');
 
   bool isSelected(String id) => state.containsKey(id);
@@ -43,10 +44,23 @@ class SharerCubit extends Cubit<Map<String, String>> {
     return _parseAmount(input) == null ? _amountMessage : null;
   }
 
+  String? selectionError() {
+    return state.isEmpty ? _selectionMessage : null;
+  }
+
   List<Share> preview(String input) {
     final amount = _parseAmount(input);
     if (amount == null) {
       throw ArgumentError(_amountMessage);
+    }
+
+    return splitUzs(amount, state);
+  }
+
+  List<Share>? tryPreview(String? input) {
+    final amount = _parseAmount(input);
+    if (amount == null || state.isEmpty) {
+      return null;
     }
 
     return splitUzs(amount, state);
