@@ -60,4 +60,19 @@ void main() {
     expect(() => ledger.settle('a', 'b', 20), throwsArgumentError);
     expect(ledger.outstanding('b', 'a'), 100);
   });
+
+  test(
+    'balances across three roommates sum to zero after a partial payment',
+    () {
+      final ledger = RoomLedger();
+      const room = {'a': 'Ali', 'b': 'Bek', 'c': 'Camila'};
+      ledger.recordPurchase('a', splitUzs(100001, room));
+      ledger.settle('b', 'a', 10000);
+      expect(ledger.balanceOf('a'), 56667);
+      expect(ledger.balanceOf('b'), -23334);
+      expect(ledger.balanceOf('c'), -33333);
+      expect(room.keys.map(ledger.balanceOf).reduce((a, b) => a + b), 0);
+      expect(ledger.debts.length, 2);
+    },
+  );
 }

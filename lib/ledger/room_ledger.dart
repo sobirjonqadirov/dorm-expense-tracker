@@ -32,6 +32,20 @@ class RoomLedger {
 
   int outstanding(String fromId, String toId) => _owed[(fromId, toId)] ?? 0;
 
+  List<Debt> get debts => [
+    for (final entry in _owed.entries)
+      (fromId: entry.key.$1, toId: entry.key.$2, amountUzs: entry.value),
+  ];
+
+  int balanceOf(String id) {
+    var net = 0;
+    for (final debt in debts) {
+      if (debt.toId == id) net += debt.amountUzs;
+      if (debt.fromId == id) net -= debt.amountUzs;
+    }
+    return net;
+  }
+
   void settle(String fromId, String toId, int amountUzs) {
     final debt = outstanding(fromId, toId);
     if (amountUzs <= 0 || amountUzs > debt) {
