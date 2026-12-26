@@ -40,4 +40,24 @@ void main() {
     expect(() => ledger.recordPurchase('a', [row, row]), throwsArgumentError);
     expect(ledger.outstanding('b', 'a'), 0);
   });
+
+  test('a partial payment reduces a debt and a full payment clears it', () {
+    final ledger = RoomLedger();
+    ledger.recordPurchase('a', splitUzs(100, {'b': 'Bek'}));
+    ledger.settle('b', 'a', 35);
+    expect(ledger.outstanding('b', 'a'), 65);
+    ledger.settle('b', 'a', 65);
+    expect(ledger.outstanding('b', 'a'), 0);
+    expect(() => ledger.settle('b', 'a', 1), throwsArgumentError);
+  });
+
+  test('wrong-direction payments and overpayments keep the previous debt', () {
+    final ledger = RoomLedger();
+    ledger.recordPurchase('a', splitUzs(100, {'b': 'Bek'}));
+    for (final invalid in [-1, 0, 101]) {
+      expect(() => ledger.settle('b', 'a', invalid), throwsArgumentError);
+    }
+    expect(() => ledger.settle('a', 'b', 20), throwsArgumentError);
+    expect(ledger.outstanding('b', 'a'), 100);
+  });
 }

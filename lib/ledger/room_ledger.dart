@@ -32,6 +32,20 @@ class RoomLedger {
 
   int outstanding(String fromId, String toId) => _owed[(fromId, toId)] ?? 0;
 
+  void settle(String fromId, String toId, int amountUzs) {
+    final debt = outstanding(fromId, toId);
+    if (amountUzs <= 0 || amountUzs > debt) {
+      throw ArgumentError(
+        'Payment must be positive and at most the outstanding debt.',
+      );
+    }
+    if (amountUzs == debt) {
+      _owed.remove((fromId, toId));
+    } else {
+      _owed[(fromId, toId)] = debt - amountUzs;
+    }
+  }
+
   void recordPurchase(String payerId, List<Share> shares) {
     final debts = debtsForPurchase(payerId, shares);
     for (final debt in debts) {
