@@ -22,4 +22,22 @@ void main() {
     expect(debts.map((d) => d.amountUzs), [51, 50]);
     expect(debts.every((d) => d.toId == 'c'), isTrue);
   });
+
+  test('opposite purchases offset each other and can reverse a debt', () {
+    final ledger = RoomLedger();
+    const both = {'a': 'Ali', 'b': 'Bek'};
+    ledger.recordPurchase('a', splitUzs(100, both));
+    ledger.recordPurchase('b', splitUzs(40, both));
+    expect(ledger.outstanding('b', 'a'), 30);
+    ledger.recordPurchase('b', splitUzs(80, both));
+    expect(ledger.outstanding('b', 'a'), 0);
+    expect(ledger.outstanding('a', 'b'), 10);
+  });
+
+  test('a duplicate member fails before the ledger changes', () {
+    final ledger = RoomLedger();
+    const row = (memberId: 'b', name: 'Bek', amountUzs: 10);
+    expect(() => ledger.recordPurchase('a', [row, row]), throwsArgumentError);
+    expect(ledger.outstanding('b', 'a'), 0);
+  });
 }

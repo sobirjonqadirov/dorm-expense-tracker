@@ -26,3 +26,23 @@ List<Debt> debtsForPurchase(String payerId, List<Share> shares) {
   }
   return debts;
 }
+
+class RoomLedger {
+  final _owed = <(String, String), int>{};
+
+  int outstanding(String fromId, String toId) => _owed[(fromId, toId)] ?? 0;
+
+  void recordPurchase(String payerId, List<Share> shares) {
+    final debts = debtsForPurchase(payerId, shares);
+    for (final debt in debts) {
+      final from = debt.fromId;
+      final to = debt.toId;
+      final net =
+          outstanding(from, to) + debt.amountUzs - outstanding(to, from);
+      _owed.remove((from, to));
+      _owed.remove((to, from));
+      if (net > 0) _owed[(from, to)] = net;
+      if (net < 0) _owed[(to, from)] = -net;
+    }
+  }
+}
